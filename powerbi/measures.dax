@@ -1,0 +1,4 @@
+MEASURE fact_usage[Usage kWh] = SUM(fact_usage[kwh])
+MEASURE fact_usage[Charges] = DIVIDE(SUM(fact_usage[charge_cents]), 100)
+MEASURE fact_usage[Unit rate] = DIVIDE([Charges], [Usage kWh])
+MEASURE fact_usage[Active meters] = DISTINCTCOUNT(fact_usage[meter_key])

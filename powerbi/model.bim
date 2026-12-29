@@ -1,0 +1,229 @@
+{
+  "name": "Utility",
+  "compatibilityLevel": 1550,
+  "model": {
+    "culture": "en-US",
+    "tables": [
+      {
+        "name": "dim_meter",
+        "columns": [
+          {
+            "name": "meter_key",
+            "dataType": "int64",
+            "sourceColumn": "meter_key"
+          },
+          {
+            "name": "zone",
+            "dataType": "string",
+            "sourceColumn": "zone"
+          },
+          {
+            "name": "site",
+            "dataType": "string",
+            "sourceColumn": "site"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_meter",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "  Raw = Csv.Document(File.Contents(GoldRoot & \"dim_meter.csv\"),[Delimiter=\",\", Encoding=65001]),",
+                "  Headers = Table.PromoteHeaders(Raw),",
+                "  Typed = Table.TransformColumnTypes(Headers,{{\"meter_key\", Int64.Type}, {\"zone\", type text}, {\"site\", type text}},\"en-US\")",
+                "in Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_day",
+        "columns": [
+          {
+            "name": "day_key",
+            "dataType": "int64",
+            "sourceColumn": "day_key"
+          },
+          {
+            "name": "service_day",
+            "dataType": "dateTime",
+            "sourceColumn": "service_day"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_day",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "  Raw = Csv.Document(File.Contents(GoldRoot & \"dim_day.csv\"),[Delimiter=\",\", Encoding=65001]),",
+                "  Headers = Table.PromoteHeaders(Raw),",
+                "  Typed = Table.TransformColumnTypes(Headers,{{\"day_key\", Int64.Type}, {\"service_day\", type date}},\"en-US\")",
+                "in Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_tariff",
+        "columns": [
+          {
+            "name": "tariff_key",
+            "dataType": "int64",
+            "sourceColumn": "tariff_key"
+          },
+          {
+            "name": "zone",
+            "dataType": "string",
+            "sourceColumn": "zone"
+          },
+          {
+            "name": "cents",
+            "dataType": "int64",
+            "sourceColumn": "cents"
+          },
+          {
+            "name": "starts",
+            "dataType": "dateTime",
+            "sourceColumn": "starts"
+          },
+          {
+            "name": "ends",
+            "dataType": "dateTime",
+            "sourceColumn": "ends"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_tariff",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "  Raw = Csv.Document(File.Contents(GoldRoot & \"dim_tariff.csv\"),[Delimiter=\",\", Encoding=65001]),",
+                "  Headers = Table.PromoteHeaders(Raw),",
+                "  Typed = Table.TransformColumnTypes(Headers,{{\"tariff_key\", Int64.Type}, {\"zone\", type text}, {\"cents\", Int64.Type}, {\"starts\", type date}, {\"ends\", type date}},\"en-US\")",
+                "in Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "fact_usage",
+        "columns": [
+          {
+            "name": "reading_id",
+            "dataType": "int64",
+            "sourceColumn": "reading_id"
+          },
+          {
+            "name": "batch",
+            "dataType": "int64",
+            "sourceColumn": "batch"
+          },
+          {
+            "name": "day_key",
+            "dataType": "int64",
+            "sourceColumn": "day_key"
+          },
+          {
+            "name": "meter_key",
+            "dataType": "int64",
+            "sourceColumn": "meter_key"
+          },
+          {
+            "name": "tariff_key",
+            "dataType": "int64",
+            "sourceColumn": "tariff_key"
+          },
+          {
+            "name": "kwh",
+            "dataType": "int64",
+            "sourceColumn": "kwh"
+          },
+          {
+            "name": "charge_cents",
+            "dataType": "int64",
+            "sourceColumn": "charge_cents"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "fact_usage",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "  Raw = Csv.Document(File.Contents(GoldRoot & \"fact_usage.csv\"),[Delimiter=\",\", Encoding=65001]),",
+                "  Headers = Table.PromoteHeaders(Raw),",
+                "  Typed = Table.TransformColumnTypes(Headers,{{\"reading_id\", Int64.Type}, {\"batch\", Int64.Type}, {\"day_key\", Int64.Type}, {\"meter_key\", Int64.Type}, {\"tariff_key\", Int64.Type}, {\"kwh\", Int64.Type}, {\"charge_cents\", Int64.Type}},\"en-US\")",
+                "in Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Usage kWh",
+            "expression": "SUM(fact_usage[kwh])"
+          },
+          {
+            "name": "Charges",
+            "expression": "DIVIDE(SUM(fact_usage[charge_cents]), 100)"
+          },
+          {
+            "name": "Unit rate",
+            "expression": "DIVIDE([Charges], [Usage kWh])"
+          },
+          {
+            "name": "Active meters",
+            "expression": "DISTINCTCOUNT(fact_usage[meter_key])"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "to_dim_meter",
+        "fromTable": "fact_usage",
+        "fromColumn": "meter_key",
+        "toTable": "dim_meter",
+        "toColumn": "meter_key",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "to_dim_day",
+        "fromTable": "fact_usage",
+        "fromColumn": "day_key",
+        "toTable": "dim_day",
+        "toColumn": "day_key",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "to_dim_tariff",
+        "fromTable": "fact_usage",
+        "fromColumn": "tariff_key",
+        "toTable": "dim_tariff",
+        "toColumn": "tariff_key",
+        "crossFilteringBehavior": "oneDirection"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "GoldRoot",
+        "kind": "m",
+        "expression": "\"C:/Utility/gold/\""
+      }
+    ]
+  }
+}

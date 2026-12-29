@@ -1,0 +1,7 @@
+metering:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: '.cache/utility.duckdb'
+      threads: 2

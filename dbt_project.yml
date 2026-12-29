@@ -1,0 +1,9 @@
+name: metering
+version: '1.0'
+config-version: 2
+profile: metering
+model-paths: ["models"]
+test-paths: ["quality"]
+models:
+  metering:
+    +materialized: table
