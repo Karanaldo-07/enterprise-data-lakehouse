@@ -47,7 +47,7 @@ Inspect [the Fabric migration and model guide](FABRIC.md) for the source-to-targ
 
 The second load contained 400 new readings and five day-five corrections. One corrected East reading is 21 kWh at eight cents, giving 168 cents even though the new tariff is twelve cents. Daily aggregates reconcile to the fact table. All three dbt quality queries returned no failures.
 
-[Machine-readable run](report.json) · Local pytest — 5 passed, 1 warning in 1.35s. Browser checks covered desktop interaction and narrow screen width.
+[Machine-readable run](report.json) · Local pytest — 5 passed with warnings treated as errors. Browser checks covered desktop interaction and narrow screen width.
 
 **Limitations** — Synthetic, single-writer demonstration. Batches must arrive in order. No deletion feed, retroactive price amendments or changing meter zones. Silver and Gold commit separately. Fabric and Power BI execution remain unverified.
 
